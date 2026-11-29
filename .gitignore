@@ -9,10 +9,17 @@ _workspace/
 *.apk
 *.jar
 *.clixml
+*.clixml.*
+*.jks.*
+*.keystore.*
+*.pem
+*.key
 *.log
 .env*
 profile.json
+profile.json.*
 contacts.json
+contacts.json.*
 private/
 runtime/
 calls/

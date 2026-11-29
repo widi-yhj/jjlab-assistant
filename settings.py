@@ -45,4 +45,7 @@ def load_profile(path):
         options = value.get(key, {})
         if not isinstance(options, dict) or set(options) - {"model", "model_reasoning_effort"}:
             raise ValueError(key + "에는 모델과 추론 수준만 설정할 수 있습니다.")
+    callers = value.get("authorizedCallers", [])
+    if not isinstance(callers, list) or any(not isinstance(person, dict) for person in callers):
+        raise ValueError("authorizedCallers는 사용자 객체의 배열이어야 합니다. configure.ps1로 다시 설정하세요.")
     return value

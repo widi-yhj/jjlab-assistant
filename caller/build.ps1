@@ -6,6 +6,11 @@ param(
     [Parameter(Mandatory=$true)][string]$KeyStore
 )
 $ErrorActionPreference='Stop'
+$KeyStore = [IO.Path]::GetFullPath($KeyStore)
+$repo = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+if ($KeyStore.StartsWith($repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw '서명키는 Git 저장소 밖에 보관하세요.'
+}
 $env:JAVA_HOME=$JavaHome
 $env:PATH=(Join-Path $JavaHome 'bin')+';'+$env:PATH
 $buildTools=Join-Path $Sdk 'build-tools\35.0.0'

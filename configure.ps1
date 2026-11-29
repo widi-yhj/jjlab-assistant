@@ -31,7 +31,7 @@ $config.autoAnswer = [bool]$EnableAutoAnswer; $config.monitorSms = [bool]$Enable
 $config.unansweredCallSms = [bool]$EnableCallbackSms; $config.allowPcTasks = [bool]$AllowPcTasks
 $config.ownerInboundSummarySms.enabled = [bool]$EnableOwnerSummarySms
 $config.ownerInboundSummarySms.effectiveAt = [DateTimeOffset]::UtcNow.ToString('o')
-$config.authorizedCallers = if ($AllowPcTasks) { @(@{name=$OwnerTitle;title=$OwnerTitle;phone=$OwnerPhone;authority='owner'}) } else { @() }
+$config.authorizedCallers = @(if ($AllowPcTasks) { @{name=$OwnerTitle;title=$OwnerTitle;phone=$OwnerPhone;authority='owner'} })
 $temporary = $ProfilePath + '.new'
 $config | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $temporary -Encoding utf8
 & (Join-Path $PSScriptRoot '.venv\Scripts\python.exe') -X utf8 -c 'import pathlib,sys; sys.path.insert(0,sys.argv[1]); from settings import load_profile; load_profile(pathlib.Path(sys.argv[2])); print("프로필 형식 확인 완료")' $PSScriptRoot $temporary

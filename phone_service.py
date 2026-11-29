@@ -168,7 +168,7 @@ async def listen(args):
     calls.mkdir(exist_ok=True)
     state_path = root / "service-state.json"
     state = {"pid": os.getpid(), "started_at_ms": time.time_ns() // 1_000_000,
-             "voice": "preparing", "sms": "checking", "call_limit_seconds": 0,
+             "voice": "preparing", "sms": "checking" if profile.get("monitorSms") else "disabled", "call_limit_seconds": 0,
              "incoming_poll_seconds": 1, "sms_poll_seconds": 20, "idle_ai_session": False, "phone_available": True}
 
     def update(receipt, metrics):
@@ -192,6 +192,9 @@ async def listen(args):
                         event_path = route.with_name(route.name.replace(".route.json", ".json"))
                         if event_path.exists():
                             await dispatch_event(args.codex, profile, event_path)
+                if not profile.get("monitorSms"):
+                    await asyncio.sleep(max(0, next_poll - time.monotonic()))
+                    continue
                 process = await asyncio.create_subprocess_exec("pwsh", "-NoProfile", "-File", str(HERE / "phone.ps1"),
                     "-Action", "status", "-ProfilePath", str(args.profile), stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -250,7 +253,8 @@ async def listen(args):
     with (root / "service.lock").open("a+b") as lock:
         lock.seek(0)
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        health = asyncio.create_task(sms_health()) if profile.get("monitorSms") else None
+        # 문자 수신을 꺼도 앱이 다시 열리면 미접수 통화 보고를 전달한다.
+        health = asyncio.create_task(sms_health())
         call = None
         finishing = set()
         retry_after = 0

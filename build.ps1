@@ -5,6 +5,11 @@ param(
     [string]$DataDir = (Join-Path $env:USERPROFILE '.phone-assistant')
 )
 $ErrorActionPreference = 'Stop'
+$DataDir = [IO.Path]::GetFullPath($DataDir)
+$repo = [IO.Path]::GetFullPath($PSScriptRoot)
+if ($DataDir -eq $repo -or $DataDir.StartsWith($repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw '서명키를 보관할 개인 폴더는 Git 저장소 밖을 선택하세요.'
+}
 $android = Join-Path $Sdk 'platforms\android-35\android.jar'
 $tools = Join-Path $Sdk 'build-tools\35.0.0'
 foreach ($path in @((Join-Path $JavaHome 'bin\javac.exe'), $android, (Join-Path $tools 'd8.bat'))) {

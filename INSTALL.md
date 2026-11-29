@@ -48,7 +48,7 @@ cd jjlab-assistant
 pwsh -NoProfile -File .\setup.ps1
 ```
 
-`setup.ps1`은 `.venv`에 고정된 Python 패키지를 설치하고 사용자 홈의 `.phone-assistant`에 빈 프로필과 연락처 목록을 만듭니다. 기존 파일은 보존합니다. 별도 경로가 필요하면 `-DataDir '<저장소 밖 개인 폴더>'`, Python 경로가 여러 개라면 `-Python '<Python 3.12 실행 파일>'`을 지정합니다.
+`setup.ps1`은 `.venv`에 고정된 Python 패키지를 설치하고 사용자 홈의 `.phone-assistant`에 빈 프로필과 연락처 목록을 만듭니다. 기존 파일은 보존합니다. 별도 경로가 필요하면 `-DataDir '<저장소 밖 개인 폴더>'`, Python 경로가 여러 개라면 `-Python '<Python 3.12 실행 파일>'`을 지정합니다. `py -3.12 -c "import sys; print(sys.executable)"`로 설치된 Python 3.12의 경로를 찾을 수 있습니다.
 
 이후 예시에서는 다음 변수를 사용합니다. 다른 개인 경로를 골랐다면 같은 값으로 바꿉니다.
 
@@ -92,7 +92,7 @@ pwsh -NoProfile -File .\configure.ps1 -ProfilePath $phoneProfile `
 
 본인 요약 문자의 받는 번호와 비서폰 번호는 달라야 합니다. 자기 번호로 보내는 순환 발송을 만들지 않습니다. 이 기능에는 보고 대화가 필요하며 켠 시각 이전 연락을 일괄 전송하지 않습니다.
 
-설정 명령을 다시 실행하면 생략한 스위치는 꺼집니다. 기존 프로필은 날짜가 붙은 `.bak`로 보존합니다. 추가 등록 사용자·목소리·모델은 개인 `profile.json`에서 설정합니다. 모델 설정에는 모델 이름과 추론 수준만 넣습니다.
+설정 명령을 다시 실행하면 생략한 스위치는 꺼집니다. 기존 프로필은 날짜가 붙은 `.bak`로 보존합니다. 추가 등록 사용자·목소리·모델은 개인 `profile.json`에서 설정합니다. 모델 설정에는 모델 이름과 추론 수준만 넣습니다. v0.1.0의 설정 명령으로 만든 `authorizedCallers`가 객체 또는 `null`이면 최신 `configure.ps1`에 사용할 스위치를 모두 지정해 다시 설정합니다. 올바른 형식은 사용자 객체를 담은 배열이며 PC 업무를 끄면 빈 배열입니다.
 
 ## 5. 보조 앱을 빌드하고 선택한 폰에 설치합니다
 
@@ -114,6 +114,8 @@ pwsh -NoProfile -File .\device.ps1 -ProfilePath $phoneProfile -ImportContacts
 
 ## 6. SMSGate와 문자 자격 증명을 준비합니다
 
+문자 수신·콜백 문자·본인 요약 문자를 모두 껐다면 이 단계는 건너뛰어도 됩니다. 문자 수신을 꺼도 미접수 통화 보고는 Codex 앱이 다시 열리면 전달합니다. 이미 접수했거나 접수 여부가 불명확한 보고는 자동 재전송하지 않습니다.
+
 [공식 SMSGate 릴리스](https://github.com/capcom6/android-sms-gateway/releases)에서 일반 `app-release.apk`를 선택합니다. `app-insecure.apk`는 사용하지 않습니다. 원형 문자 연동의 기준 버전은 [v1.79.1](https://github.com/capcom6/android-sms-gateway/releases/tag/v1.79.1)입니다. 다른 버전에서는 `/health`, `/inbox`, `/message` 응답을 먼저 확인하고 호환된다고 가정하지 않습니다.
 
 [Local Server 안내](https://docs.sms-gate.app/getting-started/local-server/)에 따라 기기에서 서버와 필요한 SMS 권한을 설정합니다. 이 프로젝트는 USB로 PC의 `127.0.0.1`에 전달하며 서버를 인터넷에 공개하지 않습니다. 과거 문자 전체를 가져오는 기능은 기본 설치에 포함하지 않습니다.
@@ -127,17 +129,23 @@ pwsh -NoProfile -File .\phone.ps1 -ProfilePath $phoneProfile -Action status
 
 ## 7. 통화 없이 설치 상태를 확인합니다
 
-Codex 실행 파일의 실제 경로를 확인하여 `$codexExe`에 저장합니다. 앱 업데이트로 경로가 달라질 수 있으므로 다른 사람의 경로를 복사하지 않습니다.
+Codex의 **네이티브 CLI `codex.exe`** 경로를 `$codexExe`에 저장합니다. 앱을 여는 GUI 실행 파일, `codex.cmd`·`codex.ps1` 실행 래퍼, 폴더 경로를 넣으면 음성 프로세스를 실행할 수 없습니다. 앱 업데이트로 경로가 달라질 수 있으므로 다른 사람의 경로를 복사하지 않습니다. 데스크톱 앱의 일반적인 설치 위치는 다음과 같이 찾습니다.
 
 ```powershell
-$codexExe = '<현재 Codex 실행 파일의 절대 경로>'
-& $phonePython -X utf8 .\doctor.py --profile $phoneProfile --device --codex $codexExe
+$codexExe = Get-ChildItem "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" -File -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1 -ExpandProperty FullName
+```
+
+찾지 못했으면 해당 PC에 설치된 공식 Codex 패키지에서 `codex.exe`를 찾습니다. npm 설치본은 `npm root -g`로 패키지 위치를 확인합니다. 경로를 찾은 뒤 `& $codexExe app-server --help`가 성공하는지 확인합니다.
+
+```powershell
+& $phonePython -X utf8 .\doctor.py --profile $phoneProfile --device --codex $codexExe --backend
 & $phonePython -X utf8 -m unittest discover -p 'test_*.py' -v
 ```
 
 `doctor.py`는 파일·도구·설정과 지정 기기의 일부 상태를 읽습니다. 문자 발송, 음성 생성, 실통화, 계정의 음성 사용 권한까지 통과시켜 주는 검사는 아닙니다. 해당 결과는 항상 별도로 표시합니다.
 
-설치 도우미는 현재 Codex app-server의 실험적 API 초기화와 `thread/realtime/listVoices` 지원 여부, 사용할 모델을 확인합니다. 음성 요청을 실제로 실행하기 전 해당 계정의 이용 조건을 확인합니다. 지원되지 않으면 그 사실을 보고하고 작동하는 전화비서라고 주장하지 않습니다.
+`--backend`는 현재 Codex app-server의 초기화, 로그인 여부, 수신·발신 모델, 실시간 v3 목소리 목록을 조회합니다. 계정 본문과 인증값은 출력하지 않으며 대화를 만들거나 모델·음성을 실행하지 않습니다. 목록에 없는 모델·목소리는 해당 계정에서 지원하는 값으로 개인 프로필을 수정합니다. 목록 조회 성공이 실제 음성 사용 권한까지 보장하지는 않습니다. 음성 요청을 실행하기 전 해당 계정의 이용 조건을 확인합니다. 지원되지 않으면 그 사실을 보고하고 작동하는 전화비서라고 주장하지 않습니다.
 
 ## 8. 실제 기능은 합의한 시험 상대와 확인합니다
 
