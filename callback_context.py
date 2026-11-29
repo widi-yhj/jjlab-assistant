@@ -96,7 +96,11 @@ def callback_brief(private, phone):
             # 설치 전 발신도 기존 요청 영수증에 연결된 목적 파일로 복원한다.
             for result_path in sorted((private / "requests").glob("*.result.json"), reverse=True):
                 result = read_object(result_path)
-                if result.get("receipt") != str(receipt):
+                try:
+                    same_receipt = pathlib.Path(result.get("receipt", "")).resolve() == receipt
+                except (OSError, ValueError, TypeError):
+                    same_receipt = False
+                if not same_receipt:
                     continue
                 job = read_object(result_path.with_name(result_path.name.replace(".result.json", ".running.json")))
                 if not isinstance(job.get("brief"), str):

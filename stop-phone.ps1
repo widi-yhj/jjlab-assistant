@@ -20,6 +20,9 @@ if ($task) {
 $statePath = Join-Path (Split-Path -Parent $ProfilePath) 'service-state.json'
 if (Test-Path -LiteralPath $statePath) {
     $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+    if ($state.voice -notin @('waiting','stopped','device_unavailable') -or $state.finishing_calls -gt 0) {
+        throw '통화 준비 또는 종료 정리 중입니다. 정리가 끝난 뒤 중지하세요.'
+    }
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$state.pid)"
     if ($process) {
         if (-not $process.CommandLine.Contains((Join-Path $PSScriptRoot 'phone_service.py')) -or -not $process.CommandLine.Contains($ProfilePath)) { throw '프로세스 소유 대조 실패. 다른 프로세스는 중지하지 않습니다.' }

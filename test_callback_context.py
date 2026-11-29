@@ -104,6 +104,16 @@ class CallbackTests(unittest.TestCase):
         self.write(self.root / "requests/test.running.json", {"brief": str(self.root.parent / "outside.json")})
         self.assertIsNone(callback_brief(self.root, self.phone))
 
+    def test_receipt_paths_are_compared_after_canonicalization(self):
+        path = self.call(unanswered_outgoing=False, outgoing_brief=None); self.sms(path)
+        brief_path = self.root / "approved-brief.json"; self.write(brief_path, self.brief)
+        alias = self.root / "calls" / ".." / "calls" / path.name
+        self.write(self.root / "requests/test.result.json", {"receipt": str(alias)})
+        self.write(self.root / "requests/test.running.json", {"brief": str(brief_path)})
+        self.assertIn("다음 주 일정", callback_brief(self.root, self.phone)["opening"])
+        self.write(self.root / "requests/test.result.json", {"receipt": {"invalid": True}})
+        self.assertIsNone(callback_brief(self.root, self.phone))
+
     def test_corrupt_sms_cannot_claim_delivery_and_missing_purpose_is_not_invented(self):
         path = self.call(); self.sms(path, result=None)
         self.assertFalse(callback_brief(self.root, self.phone)["callback_sms_sent"])
