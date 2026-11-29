@@ -8,7 +8,7 @@ Describe '설치별 작업과 안전한 중지' {
         if ($args -contains 'dumpsys') { return 'mCallState=0' }
         throw '허용하지 않은 합성 기기 명령'
     }
-    $profile = Join-Path $TestDrive 'profile.json'
+    $profile = [IO.Path]::GetFullPath((Join-Path $TestDrive 'profile.json'))
     $state = Join-Path $TestDrive 'service-state.json'
     '{"serial":"TEST123","expectedModel":"TESTMODEL"}' | Set-Content -LiteralPath $profile
     $owned = 'python "' + (Join-Path $PSScriptRoot 'phone_service.py') + '" --profile "' + $profile + '" listen'

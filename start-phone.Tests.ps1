@@ -1,5 +1,6 @@
 ﻿# 실제 전화 프로그램을 실행하지 않고 중복 시작과 앱 경로 변경을 검증한다.
 Describe '전화 대기 시작' {
+    function adb.exe { throw '모의 기기 명령만 허용합니다.' }
     It '숨김 실행기는 필수 인자가 없으면 아무 프로그램도 시작하지 않는다' {
         $script = Join-Path $PSScriptRoot 'start-phone-hidden.vbs'
         $process = Microsoft.PowerShell.Management\Start-Process -FilePath "$env:WINDIR\System32\wscript.exe" `
